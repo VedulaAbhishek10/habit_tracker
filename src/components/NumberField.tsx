@@ -17,7 +17,7 @@ export function NumberField({ value, onCommit, min = 0, max = 100000, step = 'an
   return (
     <label className={cx('block text-sm text-slate-600 dark:text-slate-400', className)}>
       {label}
-      <span className="mt-1 flex items-center gap-2">
+      <span className={cx("flex items-center gap-2", label && "mt-1")}>
         <input className={inputCls} type="number" inputMode="decimal" step={step} min={min} max={max} value={text}
           onChange={(e) => setDraft({ base: value, text: e.target.value })}
           onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />

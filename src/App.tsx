@@ -6,6 +6,7 @@ import { GraphsView } from './views/GraphsView'
 import { HistoryView } from './views/HistoryView'
 import { SettingsView } from './views/SettingsView'
 import { cx } from './components/ui'
+import { useReminderScheduler } from './lib/reminders'
 
 type Tab = 'today' | 'graphs' | 'history' | 'settings'
 const TABS: { id: Tab; label: string; icon: string }[] = [
@@ -37,6 +38,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('today')
   const [selected, setSelected] = useState<DateStr | null>(null)
   useTheme(settings?.theme)
+  useReminderScheduler(settings)
 
   // Follow "today" unless the user picked another date explicitly.
   const date = selected ?? today

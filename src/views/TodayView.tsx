@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { addDays, parseDate } from '../lib/dates'
 import { useDay, useFoods, useSupplements } from '../lib/hooks'
 import { updateDay } from '../lib/db'
@@ -7,6 +7,7 @@ import { proteinBreakdown } from '../lib/protein'
 import { formatHours, sleepDuration, sleepHours } from '../lib/sleep'
 import { uid } from '../lib/id'
 import type { DateStr, DayLog, Settings, Supplement } from '../lib/types'
+import { dueReminders } from '../lib/reminders'
 import { exportJson } from './BackupCard'
 import { useAllDays } from '../lib/hooks'
 import { btnPrimary, Card, CheckRow, Chip, cx, inputCls, ProgressBar, Stepper } from '../components/ui'
@@ -25,6 +26,7 @@ export function TodayView({ date, today, settings, onDateChange }: {
   return (
     <div className="space-y-4">
       <DateSwitcher date={date} today={today} onChange={onDateChange} />
+      {date === today && <ReminderBanner log={log} settings={settings} supplements={supplements} />}
       <BackupNudge lastBackupAt={settings.lastBackupAt} />
       <div className={cx('space-y-4', row === null && 'invisible')}>
         {t.sleep && <SleepCard log={log} target={settings.sleepTarget} edit={edit} />}
@@ -260,6 +262,19 @@ function BackupNudge({ lastBackupAt }: { lastBackupAt?: number }) {
       <span className="flex-1">Your data lives only on this device. {lastBackupAt ? 'It’s been a week since your last backup.' : 'You haven’t backed up yet.'}</span>
       <button className="min-h-10 rounded-lg bg-amber-600 px-3 font-semibold text-white" onClick={() => exportJson(true)}>Back up</button>
       <button className="h-10 w-8" aria-label="Dismiss" onClick={() => setHidden(true)}>✕</button>
+    </div>
+  )
+}
+
+/** In-app fallback for reminders: works everywhere, even without notification permission. */
+function ReminderBanner({ log, settings, supplements }: { log?: DayLog; settings: Settings; supplements: Supplement[] }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => { const id = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(id) }, [])
+  const due = dueReminders(now, settings, log, supplements)
+  if (due.length === 0) return null
+  return (
+    <div role="status" className="rounded-xl bg-teal-50 p-3 text-sm text-teal-900 dark:bg-teal-950/50 dark:text-teal-100">
+      {due.map((r) => <div key={r.kind}>🔔 <b>{r.title}:</b> {r.body}</div>)}
     </div>
   )
 }

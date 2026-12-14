@@ -79,7 +79,7 @@ function SupplementsEditor() {
   return (
     <Card title="Supplements">
       <ul className="space-y-3">
-        {list.map((s, i) => <SupplementRow key={s.id} s={s} first={i === 0} last={i === list.length - 1} move={move} />)}
+        {list.map((s, i) => <SupplementRow key={s.id} s={s} first={i === 0} last={i === list.length - 1} move={move} offerYeast={!list.some((x) => x.special === 'yeast')} />)}
       </ul>
       <form className="mt-4 flex gap-2" onSubmit={submit}>
         <input className={inputCls} placeholder="New supplement name" value={name} onChange={(e) => setName(e.target.value)} />
@@ -89,27 +89,30 @@ function SupplementsEditor() {
   )
 }
 
-function SupplementRow({ s, first, last, move }: { s: Supplement; first: boolean; last: boolean; move: (id: string, d: -1 | 1) => void }) {
+function SupplementRow({ s, first, last, move, offerYeast }: {
+  s: Supplement; first: boolean; last: boolean; move: (id: string, d: -1 | 1) => void; offerYeast: boolean
+}) {
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => { if (draft !== null && draft.trim() && draft !== s.name) updateSupplement(s.id, { name: draft.trim() }); setDraft(null) }
   return (
     <li className="rounded-xl border border-slate-200 p-2 dark:border-slate-800">
-      <div className="flex items-center gap-2">
-        <input className={inputCls} aria-label="Supplement name" value={draft ?? s.name}
-          onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+      <input className={inputCls} aria-label="Supplement name" value={draft ?? s.name}
+        onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
+      <div className="mt-2 flex items-center gap-2">
+        <select className={cx(inputCls, 'h-11 flex-1')} aria-label="Group" value={s.group ?? ''}
+          onChange={(e) => updateSupplement(s.id, { group: (e.target.value || null) as Supplement['group'] })}>
+          <option value="">No group</option><option value="morning">Morning</option><option value="night">Night</option>
+        </select>
         <button className={iconBtn} aria-label="Move up" disabled={first} onClick={() => move(s.id, -1)}>↑</button>
         <button className={iconBtn} aria-label="Move down" disabled={last} onClick={() => move(s.id, 1)}>↓</button>
         <button className={cx(iconBtn, 'text-red-600')} aria-label={`Delete ${s.name}`}
           onClick={() => { if (confirm(`Remove “${s.name}”? Past days keep their data but it won’t appear in totals.`)) removeSupplement(s.id) }}>✕</button>
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <select className={cx(inputCls, 'h-11 w-auto')} aria-label="Group" value={s.group ?? ''}
-          onChange={(e) => updateSupplement(s.id, { group: (e.target.value || null) as Supplement['group'] })}>
-          <option value="">No group</option><option value="morning">Morning</option><option value="night">Night</option>
-        </select>
-        <CheckRow className="min-h-11 flex-1" checked={s.special === 'yeast'} label="Counts as yeast protein"
+      {(s.special === 'yeast' || offerYeast) && (
+        <CheckRow className="min-h-11" checked={s.special === 'yeast'} label="Counts as yeast protein"
+          sub={s.special === 'yeast' ? 'Ticking it adds the yeast grams to protein' : undefined}
           onChange={(v) => updateSupplement(s.id, { special: v ? 'yeast' : undefined })} />
-      </div>
+      )}
     </li>
   )
 }
@@ -142,12 +145,14 @@ function FoodRow({ f, first, last, move }: { f: Food; first: boolean; last: bool
   const [draft, setDraft] = useState<string | null>(null)
   const commit = () => { if (draft !== null && draft.trim() && draft !== f.name) updateFood(f.id, { name: draft.trim() }); setDraft(null) }
   return (
-    <li className="flex items-center gap-2">
+    <li className="rounded-xl border border-slate-200 p-2 dark:border-slate-800">
       <input className={inputCls} aria-label="Food name" value={draft ?? f.name} onChange={(e) => setDraft(e.target.value)} onBlur={commit} />
-      <NumberField className="w-20 shrink-0 [&>span]:mt-0" label="" value={f.protein} onCommit={(v) => updateFood(f.id, { protein: v })} />
-      <button className={iconBtn} aria-label="Move up" disabled={first} onClick={() => move(-1)}>↑</button>
-      <button className={iconBtn} aria-label="Move down" disabled={last} onClick={() => move(1)}>↓</button>
-      <button className={cx(iconBtn, 'text-red-600')} aria-label={`Delete ${f.name}`} onClick={() => removeFood(f.id)}>✕</button>
+      <div className="mt-2 flex items-center gap-2">
+        <NumberField className="flex-1" label="" suffix="g protein" value={f.protein} onCommit={(v) => updateFood(f.id, { protein: v })} />
+        <button className={iconBtn} aria-label="Move up" disabled={first} onClick={() => move(-1)}>↑</button>
+        <button className={iconBtn} aria-label="Move down" disabled={last} onClick={() => move(1)}>↓</button>
+        <button className={cx(iconBtn, 'text-red-600')} aria-label={`Delete ${f.name}`} onClick={() => removeFood(f.id)}>✕</button>
+      </div>
     </li>
   )
 }
