@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSettings, useSupplements, useFoods, useToday } from './lib/hooks'
 import type { DateStr, Settings } from './lib/types'
 import { TodayView } from './views/TodayView'
+import { SettingsView } from './views/SettingsView'
 import { cx } from './components/ui'
 
 type Tab = 'today' | 'graphs' | 'history' | 'settings'
@@ -48,7 +49,8 @@ export default function App() {
           <>
             {tab === 'today' && <TodayView date={date} today={today} settings={settings}
               onDateChange={(d) => setSelected(d === today ? null : d)} />}
-            {tab !== 'today' && <p className="py-10 text-center text-slate-500">{tab} coming up</p>}
+            {tab === 'settings' && <SettingsView settings={settings} />}
+            {(tab === 'graphs' || tab === 'history') && <p className="py-10 text-center text-slate-500">{tab} coming up</p>}
           </>
         )}
       </main>
