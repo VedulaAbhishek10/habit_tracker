@@ -7,6 +7,8 @@ import { proteinBreakdown } from '../lib/protein'
 import { formatHours, sleepDuration, sleepHours } from '../lib/sleep'
 import { uid } from '../lib/id'
 import type { DateStr, DayLog, Settings, Supplement } from '../lib/types'
+import { exportJson } from './BackupCard'
+import { useAllDays } from '../lib/hooks'
 import { btnPrimary, Card, CheckRow, Chip, cx, inputCls, ProgressBar, Stepper } from '../components/ui'
 
 
@@ -23,6 +25,7 @@ export function TodayView({ date, today, settings, onDateChange }: {
   return (
     <div className="space-y-4">
       <DateSwitcher date={date} today={today} onChange={onDateChange} />
+      <BackupNudge lastBackupAt={settings.lastBackupAt} />
       <div className={cx('space-y-4', row === null && 'invisible')}>
         {t.sleep && <SleepCard log={log} target={settings.sleepTarget} edit={edit} />}
         {t.eggs && <EggsCard log={log} perEgg={settings.proteinPerEgg} edit={edit} />}
@@ -245,3 +248,18 @@ function ExtrasCard({ log, settings, edit }: { log?: DayLog; settings: Settings;
   )
 }
 
+
+/** Gentle reminder to back up once there is data worth protecting. */
+function BackupNudge({ lastBackupAt }: { lastBackupAt?: number }) {
+  const days = useAllDays()
+  const [hidden, setHidden] = useState(false)
+  const stale = !lastBackupAt || Date.now() - lastBackupAt > 7 * 86400000
+  if (hidden || !days || days.size < 3 || !stale) return null
+  return (
+    <div className="flex items-center gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+      <span className="flex-1">Your data lives only on this device. {lastBackupAt ? 'It’s been a week since your last backup.' : 'You haven’t backed up yet.'}</span>
+      <button className="min-h-10 rounded-lg bg-amber-600 px-3 font-semibold text-white" onClick={() => exportJson(true)}>Back up</button>
+      <button className="h-10 w-8" aria-label="Dismiss" onClick={() => setHidden(true)}>✕</button>
+    </div>
+  )
+}
